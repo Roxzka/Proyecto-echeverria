@@ -1,0 +1,358 @@
+3AEcheverria html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloc de Notas</title>
+  <style>
+    /*los colores del sistema*/
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-panel: #ffffff;
+      --bg-hover: #f9fafb;
+      --bg-active: #eff6ff;
+      --bg-btn-secondary: #e5e7eb;
+      --bg-btn-secondary-hover: #d1d5db;
+      --bg-danger: #fee2e2;
+      --bg-danger-hover: #fecaca;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --text-danger: #b91c1c;
+      --border-color: #e5e7eb;
+      --input-border: #d1d5db;
+      --accent: #fdcf00;
+      --accent-hover: #ffbb00;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #111827;
+      --bg-panel: #1f2937;
+      --bg-hover: #374151;
+      --bg-active: #1e3a8a;
+      --bg-btn-secondary: #374151;
+      --bg-btn-secondary-hover: #4b5563;
+      --bg-danger: #7f1d1d;
+      --bg-danger-hover: #991b1b;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --text-danger: #fecaca;
+      --border-color: #374151;
+      --input-border: #cc00ff;
+      -accent: #fdcf00;
+      --accent-hover: #ffbb00;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      display: flex;
+      height: 100vh;
+      background: var(--bg-app);
+      color: var(--text-main);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    /* Barra lateral :p */
+    aside {
+      width: 280px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar-header {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-btn-secondary); color: var(--text-main); }
+    .btn-secondary:hover { background: var(--bg-btn-secondary-hover); }
+    .btn-danger { background: var(--bg-danger); color: var(--text-danger); padding: 8px 10px; font-size: 0.85rem; }
+    .btn-danger:hover { background: var(--bg-danger-hover); }
+
+    input[type="search"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: var(--bg-panel);
+      color: var(--text-main);
+    }
+    input[type="search"]:focus { outline: none; border-color: var(--accent); }
+
+    #notes-list {
+      list-style: none;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .note-item {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+    .note-item:hover { background: var(--bg-hover); }
+    .note-item.active { background: var(--bg-active); border-left: 3px solid var(--accent); }
+    .note-item-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-item-preview { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Área principal de edición */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 12px;
+    }
+    .editor-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    #note-title {
+      flex: 1;
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: var(--bg-panel);
+      color: var(--text-main);
+    }
+    #note-title:focus { outline: none; border-color: var(--accent); }
+
+    #note-body {
+      flex: 1;
+      width: 100%;
+      resize: none;
+      padding: 16px;
+      font-size: 1rem;
+      line-height: 1.6;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-panel);
+      color: var(--text-main);
+    }
+    #note-body:focus { outline: none; border-color: var(--accent); }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="sidebar-header">
+      <button id="new-note-btn" class="btn-primary">+ Nueva nota</button>
+      <input id="search-input" type="search" placeholder="Buscar notas..." />
+    </div>
+    <ul id="notes-list"></ul>
+  </aside>
+
+  <main id="editor-container">
+    <div class="editor-toolbar">
+      <input id="note-title" type="text" placeholder="Título de la nota..." />
+      <button id="theme-toggle-btn" type="button" class="btn-secondary">🌙 Oscuro</button>
+      <button id="delete-note-btn" type="button" class="btn-danger">Eliminar</button>
+    </div>
+    <textarea id="note-body" placeholder="Escribe aquí tu nota..."></textarea>
+    <div class="status-bar">
+      <span id="save-status">Guardado</span>
+      <span id="stats">0 palabras · 0 caracteres</span>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "bloc_notas_v1";
+    const THEME_KEY = "bloc_notas_theme";
+
+    let state = loadState();
+
+    const notesListEl = document.getElementById("notes-list");
+    const newNoteBtn = document.getElementById("new-note-btn");
+    const deleteNoteBtn = document.getElementById("delete-note-btn");
+    const themeToggleBtn = document.getElementById("theme-toggle-btn");
+    const searchInput = document.getElementById("search-input");
+    const titleInput = document.getElementById("note-title");
+    const bodyInput = document.getElementById("note-body");
+    const statusEl = document.getElementById("save-status");
+    const statsEl = document.getElementById("stats");
+    const editorContainer = document.getElementById("editor-container");
+
+    function setTheme(theme) {
+      const normalized = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", normalized);
+      themeToggleBtn.textContent = normalized === "dark" ? " Claro" : "Oscuro";
+      localStorage.setItem(THEME_KEY, normalized);
+    }
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute("data-theme");
+      setTheme(currentTheme === "dark" ? "light" : "dark");
+    }
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") {
+        setTheme(savedTheme);
+        return;
+      }
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      setTheme(prefersDark ? "dark" : "light");
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.notes)) return parsed;
+        }
+      } catch (err) {
+        console.error("Error cargando notas:", err);
+      }
+      const initialId = crypto.randomUUID();
+      return {
+        activeId: initialId,
+        notes: [
+          {
+            id: initialId,
+            title: "Bienvenido a tu bloc de notas",
+            body: "esta aplicacion fue desarrollada por Gallego curiel ricardo,garibay garfio santiago,flores valles isay y jacquez cardenas mariana",
+            updatedAt: Date.now()
+          }
+        ]
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      statusEl.textContent = "Guardado automáticamente";
+    }
+
+    function getActiveNote() {
+      return state.notes.find(n => n.id === state.activeId) || null;
+    }
+
+    function renderNotesList() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = state.notes
+        .filter(n =>
+          n.title.toLowerCase().includes(query) ||
+          n.body.toLowerCase().includes(query)
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+
+      notesListEl.innerHTML = "";
+      filtered.forEach(note => {
+        const li = document.createElement("li");
+        li.className = `note-item ${note.id === state.activeId ? "active" : ""}`;
+        li.innerHTML = `
+          <div class="note-item-title">${escapeHtml(note.title || "Sin título")}</div>
+          <div class="note-item-preview">${escapeHtml(note.body || "Sin contenido")}</div>
+        `;
+        li.addEventListener("click", () => {
+          state.activeId = note.id;
+          saveState();
+          renderAll();
+        });
+        notesListEl.appendChild(li);
+      });
+    }
+
+    function renderEditor() {
+      const note = getActiveNote();
+      if (!note) {
+        editorContainer.innerHTML = `<div class="empty-state">Selecciona o crea una nota para comenzar.</div>`;
+        return;
+      }
+      titleInput.value = note.title;
+      bodyInput.value = note.body;
+      updateStats(note.body);
+    }
+
+    function updateStats(text) {
+      const chars = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      statsEl.textContent = `${words} ${words === 1 ? "palabra" : "palabras"} · ${chars} ${chars === 1 ? "carácter" : "caracteres"}`;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function handleEdit() {
+      const note = getActiveNote();
+      if (!note) return;
+      statusEl.textContent = "Guardando...";
+      note.title = titleInput.value;
+      note.body = bodyInput.value;
+      note.updatedAt = Date.now();
+      updateStats(note.body);
+      saveState();
+      renderNotesList();
+    }
+
+    newNoteBtn.addEventListener("click", () => {
+      const newNote = {
+        id: crypto.randomUUID(),
+        title: "",
+        body: "",
+        updatedAt: Date.now()
+      };
+      state.notes.unshift(newNote);
+      state.activeId = newNote.id;
+      saveState();
+      renderAll();
+      titleInput.focus();
+    });
+
+    deleteNoteBtn.addEventListener("click", () => {
+      const note = getActiveNote();
+      if (!note) return;
+      state.notes = state.notes.filter(n => n.id !== note.id);
+      state.activeId = state.notes[0]?.id || null;
+      saveState();
+      renderAll();
+    });
+
+    themeToggleBtn.addEventListener("click", toggleTheme);
+    titleInput.addEventListener("input", handleEdit);
+    bodyInput.addEventListener("input", handleEdit);
+    searchInput.addEventListener("input", renderNotesList);
+
+    function renderAll() {
+      renderNotesList();
+      renderEditor();
+    }
+
+    initTheme();
+    renderAll();
+  </script>
+</body>
+</html>
